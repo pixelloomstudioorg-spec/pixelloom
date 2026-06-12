@@ -15,7 +15,12 @@ import {
   Move,
   History,
   CheckCircle2,
-  ArrowRight
+  ArrowRight,
+  Home,
+  Briefcase,
+  Info,
+  RefreshCcw,
+  Mail
 } from "lucide-react";
 import { AnimatePresence, useScroll, useTransform, m, LazyMotion, domAnimation, useInView, animate } from "motion/react";
 
@@ -108,25 +113,65 @@ export default function App() {
   // Loading State
   const [isLoading, setIsLoading] = useState(true);
   const [loadingFlicker, setLoadingFlicker] = useState(false);
+  const [loadingProgress, setLoadingProgress] = useState(0);
 
   useEffect(() => {
-    const handleLoad = () => {
-      // Progress bar simulation transition
+    const ASSETS_TO_PRELOAD = [
+      "https://res.cloudinary.com/dgaijgi5a/video/upload/v1781197859/HomePage_gd82nx.mp4",
+      "https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260511_131941_d136af49-e243-493a-be14-6ff3f24e09e6.mp4",
+      "https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260520_133010_cb9c806d-bc9d-47f1-ac4c-b1759134ec8b.mp4",
+      "https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260424_064411_9e9d7f84-9277-41f4-ab10-59172d89e6be.mp4",
+      "https://pixelprash.vercel.app/tier3.webp",
+      "https://res.cloudinary.com/dgaijgi5a/image/upload/v1781232892/Screenshot_2026-06-12_at_8.24.36_AM_z9zuc1.png",
+      "https://pixelprash.vercel.app/$20.png",
+      "https://pixelprash.vercel.app/$10.png",
+      "https://res.cloudinary.com/dgaijgi5a/image/upload/v1781198004/5_horizontal_lockup_a1mua4.jpg",
+      "https://res.cloudinary.com/dgaijgi5a/image/upload/v1781198157/bb0bdae3-4be5-492f-8598-3dd36eb3ab18_ivnpiw.png"
+    ];
+
+    let loadedCount = 0;
+    const totalAssets = ASSETS_TO_PRELOAD.length;
+
+    const updateProgress = () => {
+      loadedCount++;
+      setLoadingProgress(Math.floor((loadedCount / totalAssets) * 100));
+      if (loadedCount >= totalAssets) {
+        finishLoading();
+      }
+    };
+
+    const finishLoading = () => {
       setTimeout(() => {
         setLoadingFlicker(true);
         setTimeout(() => {
           setLoadingFlicker(false);
           setIsLoading(false);
         }, 300);
-      }, 2500);
+      }, 500);
     };
 
-    if (document.readyState === 'complete') {
-      handleLoad();
-    } else {
-      window.addEventListener('load', handleLoad);
-      return () => window.removeEventListener('load', handleLoad);
-    }
+    // Preload Logic
+    ASSETS_TO_PRELOAD.forEach(url => {
+      if (url.endsWith('.mp4')) {
+        const video = document.createElement('video');
+        video.src = url;
+        video.preload = 'auto';
+        video.oncanplaythrough = updateProgress;
+        video.onerror = updateProgress; // Don't block loading if one fails
+      } else {
+        const img = new Image();
+        img.src = url;
+        img.onload = updateProgress;
+        img.onerror = updateProgress;
+      }
+    });
+
+    // Fallback if loading takes too long
+    const timer = setTimeout(() => {
+      if (isLoading) finishLoading();
+    }, 8000);
+
+    return () => clearTimeout(timer);
   }, []);
 
   // Cursor State
@@ -213,6 +258,9 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    const isTouch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+    if (isTouch) return;
+
     const move = (e: MouseEvent) => {
       setCursorPos({ x: e.clientX, y: e.clientY });
     };
@@ -228,43 +276,64 @@ export default function App() {
           {isLoading && (
             <m.div
               initial={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
+              exit={{ opacity: 0, scale: 1.1, filter: "blur(10px)" }}
               transition={{ duration: 0.8, ease: "easeInOut" }}
-              className="fixed inset-0 z-[100] bg-black flex flex-col items-center justify-center pointer-events-auto"
+              className="fixed inset-0 z-[100] bg-black flex flex-col items-center justify-center pointer-events-auto overflow-hidden"
             >
-              <div className="relative flex flex-col items-center">
-                <m.div
-                  initial={{ opacity: 0, scale: 0.8 }}
-                  animate={{ 
-                    opacity: loadingFlicker ? 0.3 : 1, 
-                    scale: 1,
-                    boxShadow: "0 0 40px rgba(139, 92, 246, 0.4)" 
-                  }}
-                  transition={{ duration: 1, ease: "easeOut" }}
-                  className="mb-8 p-4 rounded-full border border-violet-500/20 backdrop-blur-md relative"
-                >
+              {/* Cinematic Background Elements */}
+              <m.div 
+                animate={{ 
+                  opacity: [0.1, 0.2, 0.1],
+                  scale: [1, 1.1, 1],
+                }}
+                transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
+                className="absolute w-[800px] h-[800px] bg-violet-600/10 rounded-full blur-[100px] pointer-events-none"
+              />
+
+              <div className="relative flex flex-col items-center z-10">
+                {/* Abstract Geometric Loader (The Loom) */}
+                <div className="relative w-40 h-40 mb-12 flex items-center justify-center">
+                  {[0, 1, 2].map((i) => (
+                    <m.div
+                      key={i}
+                      animate={{ 
+                        rotate: [i * 30, i * 30 + 360],
+                        scale: [1, 1.05, 1],
+                        opacity: [0.3, 0.7, 0.3]
+                      }}
+                      transition={{ 
+                        rotate: { duration: 15 + (i * 5), repeat: Infinity, ease: "linear" },
+                        scale: { duration: 4, repeat: Infinity, ease: "easeInOut", delay: i * 0.5 },
+                        opacity: { duration: 3, repeat: Infinity, ease: "easeInOut", delay: i * 0.2 }
+                      }}
+                      className="absolute border border-violet-500/40 rounded-2xl"
+                      style={{ 
+                        width: 100 - (i * 20) + "%", 
+                        height: 100 - (i * 20) + "%",
+                        transform: `rotate(${i * 30}deg)` 
+                      }}
+                    />
+                  ))}
                   <m.div 
-                    animate={{ boxShadow: ["0 0 20px rgba(139, 92, 246, 0.1)", "0 0 50px rgba(139, 92, 246, 0.6)", "0 0 20px rgba(139, 92, 246, 0.1)"] }}
-                    transition={{ repeat: Infinity, duration: 2 }}
-                    className="absolute inset-0 rounded-full"
+                    animate={{ 
+                      scale: [0.8, 1.2, 0.8],
+                      opacity: [0.4, 1, 0.4] 
+                    }}
+                    transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
+                    className="w-4 h-4 bg-white rounded-full shadow-[0_0_20px_rgba(255,255,255,0.8)]"
                   />
-                  <img 
-                    src="https://res.cloudinary.com/dgaijgi5a/image/upload/v1781198004/5_horizontal_lockup_a1mua4.jpg" 
-                    alt="PixelLoom logo" 
-                    className="h-12 w-auto object-contain brightness-0 invert"
-                  />
-                </m.div>
+                </div>
                 
-                <div className="w-48 h-[1px] bg-white/10 relative overflow-hidden">
+                <div className="w-64 h-[1px] bg-white/5 relative overflow-hidden rounded-full">
                   <m.div
                     initial={{ left: "-100%" }}
-                    animate={{ left: "100%" }}
+                    animate={{ left: `${loadingProgress - 100}%` }}
                     transition={{ 
-                      duration: 2, 
-                      repeat: Infinity, 
-                      ease: "easeInOut" 
+                      type: "spring",
+                      stiffness: 40,
+                      damping: 15
                     }}
-                    className="absolute inset-0 w-1/2 bg-gradient-to-r from-transparent via-violet-400 to-transparent"
+                    className="absolute inset-0 w-full bg-gradient-to-r from-transparent via-violet-400 to-transparent shadow-[0_0_20px_rgba(139,92,246,0.6)]"
                   />
                 </div>
                 
@@ -272,18 +341,27 @@ export default function App() {
                   variants={containerVariants}
                   initial="hidden"
                   animate="show"
-                  className="mt-6 flex"
+                  className="mt-8 flex flex-col items-center gap-3"
                 >
-                  {"Initializing Experience".split("").map((char, index) => (
-                    <m.span
-                      key={index}
-                      variants={itemVariants}
-                      className="text-[10px] tracking-[0.4em] uppercase font-mono text-zinc-500 font-bold inline-block"
-                      transition={{ duration: 0.4, delay: index * 0.04 }}
-                    >
-                      {char === " " ? "\u00A0" : char}
-                    </m.span>
-                  ))}
+                  <div className="flex">
+                    {"PIXELLOOM STUDIOS".split("").map((char, index) => (
+                      <m.span
+                        key={index}
+                        variants={itemVariants}
+                        className="text-[11px] tracking-[0.6em] uppercase font-mono text-white font-bold inline-block"
+                        transition={{ duration: 0.5, delay: index * 0.05 }}
+                      >
+                        {char === " " ? "\u00A0" : char}
+                      </m.span>
+                    ))}
+                  </div>
+                  <m.span 
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    className="text-[10px] font-mono text-violet-400/80 tracking-[0.4em] font-bold"
+                  >
+                    SYNCING INTERFACE {loadingProgress}%
+                  </m.span>
                 </m.div>
               </div>
             </m.div>
@@ -293,7 +371,7 @@ export default function App() {
         {/* Global Custom Cursor */}
         <div
           ref={cursorRef}
-          className="will-change-transform"
+          className="will-change-transform hidden lg:block"
           style={{
             position: 'fixed',
             left: cursorPos.x,
@@ -316,6 +394,7 @@ export default function App() {
         
         {/* Echo Cursor */}
         <div
+          className="hidden lg:block"
           style={{
             position: 'fixed',
             left: cursorPos.x,
@@ -335,20 +414,16 @@ export default function App() {
 
         {/* Navigation Header */}
         <nav id="site-nav" className="fixed top-0 z-50 flex justify-between items-center px-6 md:px-12 py-5 w-full border-b transition-all duration-500 bg-black" style={{ borderBottomColor: scrolled ? "rgba(139, 92, 246, 0.5)" : "rgba(39, 39, 42, 1)" }}>
-          <m.a 
-            initial={{ opacity: 0, y: -20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, ease: "easeOut" }}
-            href="#home" 
-            className="flex items-center gap-2 hover:opacity-75 transition-opacity"
+          <m.div 
+            initial={{ opacity: 0, x: -20 }}
+            animate={{ opacity: 1, x: 0 }}
+            className="flex items-center gap-4"
           >
-            <img 
-              src="https://res.cloudinary.com/dgaijgi5a/image/upload/v1781198004/5_horizontal_lockup_a1mua4.jpg" 
-              alt="PixelLoom logo" 
-              className="h-8 md:h-9 w-auto object-contain"
-              referrerPolicy="no-referrer"
-            />
-          </m.a>
+            <div className="flex flex-col">
+              <span className="text-[10px] uppercase tracking-[0.4em] font-mono text-white font-bold">Pixelloom</span>
+              <span className="text-[8px] uppercase tracking-[0.2em] font-mono text-zinc-500 font-medium whitespace-nowrap">Cinematic Studio</span>
+            </div>
+          </m.div>
 
           {/* Desktop Links */}
           <m.div 
@@ -396,11 +471,58 @@ export default function App() {
             <button 
               type="button"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="p-2 text-white hover:bg-zinc-800 rounded-lg transition-colors"
+              className="p-2 text-white hover:bg-zinc-800 rounded-lg transition-colors z-50 relative"
             >
               {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
             </button>
           </div>
+
+          {/* Mobile Menu Overlay */}
+          <AnimatePresence>
+            {mobileMenuOpen && (
+              <m.div
+                initial={{ x: "100%" }}
+                animate={{ x: 0 }}
+                exit={{ x: "100%" }}
+                transition={{ type: "spring", damping: 25, stiffness: 200 }}
+                className="fixed inset-0 z-40 bg-zinc-950 flex flex-col items-center justify-center p-8 md:hidden"
+              >
+                <div className="flex flex-col gap-8 text-center w-full">
+                  {[
+                    { id: "home", label: "Home", icon: <Home className="w-5 h-5" /> },
+                    { id: "studio", label: "Work", icon: <Briefcase className="w-5 h-5" /> },
+                    { id: "about", label: "About", icon: <Info className="w-5 h-5" /> },
+                    { id: "philosophy", label: "Process", icon: <RefreshCcw className="w-5 h-5" /> },
+                    { id: "contact", label: "Contact", icon: <Mail className="w-5 h-5" /> },
+                  ].map((link) => (
+                    <m.a
+                      key={link.id}
+                      href={`#${link.id}`}
+                      onClick={() => setMobileMenuOpen(false)}
+                      initial={{ opacity: 0, y: 20 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      className="flex items-center justify-center gap-4 text-2xl font-instrument text-white hover:text-violet-400 transition-colors py-4 border-b border-white/5"
+                    >
+                      {link.icon}
+                      {link.label}
+                    </m.a>
+                  ))}
+                </div>
+                
+                <div className="mt-16 flex flex-col items-center gap-6">
+                  <div className="flex gap-8">
+                    <a href="https://www.instagram.com/pixelloom.studios" target="_blank" rel="noopener noreferrer" className="text-zinc-500 hover:text-white">
+                      <Instagram className="w-6 h-6" />
+                    </a>
+                    <a href="https://x.com/Riya00x" target="_blank" rel="noopener noreferrer" className="text-zinc-500 hover:text-white">
+                      <Twitter className="w-6 h-6" />
+                    </a>
+                  </div>
+                  <p className="text-[10px] uppercase tracking-widest text-zinc-600 font-mono">Pixelloom Studios © 2026</p>
+                </div>
+              </m.div>
+            )}
+          </AnimatePresence>
         </nav>
 
       {/* 1. HERO SECTION WITH HIGH-FIDELITY VIEWER CONTROLS */}
@@ -468,7 +590,7 @@ export default function App() {
               <span className="ml-1 w-[1px] h-4 bg-violet-400 animate-[blink_1s_step-end_infinite]" />
             </div>
   
-            <h1 className="text-5xl sm:text-7xl md:text-[92px] max-w-5xl font-normal font-instrument text-white leading-[0.92] tracking-[-0.03em] select-none uppercase overflow-hidden">
+            <h1 className="text-4xl sm:text-6xl md:text-7xl lg:text-[92px] max-w-5xl font-normal font-instrument text-white leading-[1.1] sm:leading-[0.92] tracking-tight select-none uppercase overflow-hidden">
               {"We build websites that feel alive.".split(" ").map((word, i) => (
                 <m.span 
                   key={i} 
@@ -780,12 +902,12 @@ export default function App() {
             initial={{ opacity: 0, x: 20 }}
             whileInView={{ opacity: 1, x: 0 }}
             transition={{ delay: 1.2, duration: 0.8 }}
-            className="absolute top-1/4 right-12 z-20 bg-white/90 backdrop-blur-md px-4 py-3 rounded-xl border border-gray-100 shadow-2xl flex items-center gap-3 group animate-[float_3s_ease-in-out_infinite]"
+            className="absolute top-[15%] md:top-1/4 right-6 md:right-12 z-20 bg-white/90 backdrop-blur-md px-3 md:px-4 py-2 md:py-3 rounded-xl border border-gray-100 shadow-2xl flex items-center gap-2 md:gap-3 group animate-[float_3s_ease-in-out_infinite]"
           >
-            <div className="w-8 h-8 rounded-full bg-green-500/10 flex items-center justify-center text-green-600">
-              <CheckCircle2 className="w-5 h-5" />
+            <div className="w-6 h-6 md:w-8 md:h-8 rounded-full bg-green-500/10 flex items-center justify-center text-green-600">
+              <CheckCircle2 className="w-4 h-4 md:w-5 md:h-5" />
             </div>
-            <span className="text-xs font-bold font-sans tracking-tight">↑ 94% client satisfaction</span>
+            <span className="text-[10px] md:text-xs font-bold font-sans tracking-tight whitespace-nowrap">↑ 94% client satisfaction</span>
           </m.div>
 
           {/* Content Cover */}
@@ -1051,9 +1173,9 @@ export default function App() {
         </div>
         
         {/* Availability indicator */}
-        <div className="absolute top-12 right-12 z-20 flex items-center gap-2 px-3 py-1 bg-zinc-900 border border-zinc-800 rounded-full">
+        <div className="absolute top-8 md:top-12 right-6 md:right-12 z-20 flex items-center gap-2 px-3 py-1 bg-zinc-900 border border-zinc-800 rounded-full">
           <span className="w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse" />
-          <span className="text-[9px] uppercase font-mono tracking-widest text-zinc-400 font-bold">Available for projects</span>
+          <span className="text-[9px] uppercase font-mono tracking-widest text-zinc-400 font-bold">Live Status</span>
         </div>
 
         <div className="relative z-10 max-w-7xl mx-auto px-6 md:px-12 py-32 flex-1 flex flex-col justify-center w-full">
@@ -1068,7 +1190,7 @@ export default function App() {
             
             <div className="max-w-2xl text-left">
               <div className="text-xs uppercase tracking-[0.25em] font-mono text-violet-400 mb-6 font-semibold">GET IN TOUCH</div>
-              <h2 className="font-instrument text-white leading-[0.92] tracking-tight mb-8 text-5xl sm:text-7xl md:text-[98px]">
+              <h2 className="font-instrument text-white leading-[1.1] sm:leading-[0.92] tracking-tight mb-8 text-4xl sm:text-7xl md:text-[84px] lg:text-[98px]">
                 Let&apos;s build <br /> <em className="italic font-light lowercase animate-[textGradientCycle_6s_linear_infinite] bg-gradient-to-r from-violet-400 via-purple-400 to-violet-400 bg-[length:200%_auto] bg-clip-text text-transparent transform-gpu font-instrument">together.</em>
               </h2>
               <p className="text-base sm:text-lg text-gray-400 max-w-md leading-relaxed font-sans font-medium">
