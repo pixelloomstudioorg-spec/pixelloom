@@ -1,0 +1,6 @@
+{
+  "name": "PixelLoom Cinematic Studio",
+  "description": "An interactive digital studio showcase showcasing cinema-style videography and custom layouts.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
